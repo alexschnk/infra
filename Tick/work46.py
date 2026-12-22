@@ -18,18 +18,15 @@ ROOT = Path('/var/lib/work-pilot-node')
 OWNED = {'work46_staging': 'WORK Issue46 owned closed staging',
          'work_pilot': 'work-window:5bad6d3c-042e-4b86-949c-ea7b9a1fa01f'}
 
-
 def require(ok, reason):
     if not ok:
         raise RuntimeError(reason)
-
 
 def run(args, data=None):
     r = subprocess.run(args, input=data, capture_output=True, timeout=20,
                        env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'})
     require(r.returncode == 0, 'COMMAND_FAILED_' + Path(args[0]).name)
     return r.stdout
-
 
 def safe(path, private=False):
     s = path.lstat()
@@ -40,7 +37,6 @@ def safe(path, private=False):
         require(stat.S_ISDIR(s.st_mode) and s.st_uid == 0 and not s.st_mode & 0o022,
                 'UNSAFE_PARENT')
     return path.read_bytes()
-
 
 def targets(rows):
     tables = {(r['table']['family'], r['table']['name']): r['table']
@@ -62,13 +58,11 @@ def targets(rows):
         result.append((c['table'], c['name']))
     return result
 
-
 def rules(chains):
     return ''.join('insert rule inet ' + t + ' ' + c + ' ' +
                    ('ip saddr ' + SOURCE + ' tcp dport 22' if c == 'input' else
                     'ip daddr ' + SOURCE + ' tcp sport 22 ct state established') +
                    ' accept comment "' + TAG + '"\n' for t, c in chains).encode()
-
 
 def main():
     os.umask(0o077)
@@ -83,7 +77,7 @@ def main():
     require(run(['wg', 'pubkey'], originals[wg]).decode().strip() ==
             'dXwVgaxAAlixgRRg8t1AkDTHNBzRuJ/NGZhFCgAW4Eg=', 'WRONG_WG_IDENTITY')
     require(hashlib.sha256(run(['openssl', 'pkey', '-pubout', '-outform', 'DER',
-                                '-in', str(transport)])).hexdigest() ==
+                               '-in', str(transport)])).hexdigest() ==
             '83e487658112326266c1cfc9f6ded3e2902991575ed306aad70d464702560473',
             'WRONG_TRANSPORT_IDENTITY')
     run(['/usr/sbin/sshd', '-t'])
@@ -95,7 +89,7 @@ def main():
     require(any(x in ssh for x in ('permitrootlogin prohibit-password',
                                    'permitrootlogin without-password')), 'ROOT_POLICY_REVIEW')
     require(any(x in ssh for x in ('authorizedkeysfile .ssh/authorized_keys',
-                                   'authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2')),
+                'authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2')),
             'AUTHORIZED_KEYS_PATH_REVIEW')
     directory = Path('/root/.ssh')
     s = directory.lstat()
@@ -129,9 +123,9 @@ def main():
             changed = True
         if batch:
             run(['nft', '-f', '-'], batch)
-        after = json.loads(run(['nft', '-j', 'list', 'ruleset']))['nftables']
-        require(sum(r.get('rule', {}).get('comment') == TAG for r in after) == len(chains),
-                'FIREWALL_READBACK_FAILED')
+            after = json.loads(run(['nft', '-j', 'list', 'ruleset']))['nftables']
+            require(sum(r.get('rule', {}).get('comment') == TAG for r in after) == len(chains),
+                    'FIREWALL_READBACK_FAILED')
         require(line.rstrip(b'\n') in safe(auth, True).splitlines(), 'KEY_READBACK_FAILED')
         run(['systemctl', 'start', 'ssh.service'])
         require(all(safe(p, True) == raw for p, raw in originals.items()), 'KEY_OR_LEDGER_CHANGED')
@@ -158,7 +152,6 @@ def main():
             auth.write_bytes(b''.join(x for x in current.splitlines(keepends=True) if x != line))
             auth.chmod(0o600)
         raise
-
 
 if __name__ == '__main__':
     try:

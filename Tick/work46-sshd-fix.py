@@ -16,7 +16,6 @@ assert stat.S_ISREG(s.st_mode) and s.st_uid == 0 and not s.st_mode & 0o022, 'UNS
 assert hashlib.sha256(p.read_bytes()).hexdigest() == expected, 'SCRIPT_DIFFERS_DO_NOT_RUN'
 ips = subprocess.check_output(['ip', '-4', '-o', 'address', 'show']).decode()
 assert ' 80.66.72.65/' in ips, 'WRONG_VPS'
-
 r = subprocess.run(['/usr/sbin/sshd', '-t'], capture_output=True)
 if r.returncode:
     error = r.stderr.decode().strip()
@@ -31,5 +30,4 @@ if r.returncode:
     runtime.chmod(0o755)
     subprocess.run(['/usr/sbin/sshd', '-t'], check=True)
     print('WORK46_SSHD_RUNTIME_CREATED')
-
 sys.exit(subprocess.run(['/usr/bin/python3', str(p)]).returncode)
